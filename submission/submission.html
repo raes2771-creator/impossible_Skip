@@ -7,6 +7,7 @@
 
   <style type="text/css">
     html,
+    /* my coding knowdlege is not great, so I hope this all makes sense lol */
     body {
       background: transparent;
       margin: 0;
@@ -17,9 +18,10 @@
     #overlay-container {
       width: 960px;
       height: 540px;
+      position: relative;
     }
 
-    /* Your style here... (feel free to remove this example styling) */
+    /* Skip Button Styles CSS */
     #skip {
       display: none; /* Hidden until ad starts */
       position: absolute;
@@ -27,22 +29,156 @@
       right: 0;
       padding: 10px 18px;
       background: rgba(0, 0, 0, 0.6);
-      border: 1px solid black;
+      border: 1px solid rgb(0, 0, 0);
       border-right-width: 0;
       font-size: 1.2rem;
       border-radius: 4px 0 0 4px;
       color: white;
       cursor: pointer;
     }
+
+    /* Banner Styles CSS */
+    #banner {
+      display: none; /* Hidden until shown */
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 165px;
+      padding: 10px 0px;
+      background: rgba(18, 73, 30, 0.726);
+      color: white;
+      text-align: center;
+      font-size: 1.2rem;
+      border-radius: 4px;
+      border: 2px solid rgb(0, 0, 0);
+      flex-direction: column;
+      justify-content: space-between;
+    }  
+
+    /*sponsor text styles*/
+    #sponsor-text {
+      font-size: 0.9rem;
+      margin: 0;
+      padding: 5px;
+    }
+
+    /*archery game container */
+    #archery-game {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between; /* Bow on the left, target on the right */
+      position:relative;
+    }
+    
+    /* Bow area styles */
+    #bow-area {
+      display: flex; 
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    #bow { 
+      width:auto;/* May need to adjust for better visuals */
+      height: 100px;
+      margin-bottom: 10px; 
+    }
+
+    #arrow {
+      display: none; /* Hidden until shot */
+      width: auto;/* May need to adjust for better visuals */
+      height: 30px; 
+      cursor: pointer; 
+      position: relative;
+      transition: left 0.1s;
+    }
+
+    #power-meter {
+      position: absolute;
+      top: 10px; /* Top left of banner */
+      left: 10px;
+      width: 150px;
+      height: 20px;
+      background: rgba(255, 255, 255, 0.3);
+      border: 2px solid white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: white;
+    }
+
+    #power-bar {
+      height: 100%;
+      width: 0%;
+      background: green;
+      position: absolute;
+      left: 0;
+      transition: width 0.1s;
+    }
+
+    #power-text {
+      position: absolute;
+      z-index: 1;
+      color: white;
+      font-weight: bold;
+    }
+
+    /* Target styles right side */
+    #target {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle, yellow 20%, red 20% 40%, blue 40% 60%, black 60% 80%, white 80%);
+      position: relative;
+      display: flex; 
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* X button styles. Much larger visually, but hit detection is small */
+    #x-target {
+      width: 20px; 
+      height: 20px;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+    }
+
   </style>
 </head>
 
 <body>
   <div id="overlay-container">
-    <!-- We've added a sample button. Feel free to remove it: -->
+    <!-- Skip Button -->
     <button id="skip">
       Skip Ad...
     </button>
+
+    <!-- Banner element-->
+     <div id="banner">
+      <!-- Power bar at top left of banner -->
+      <div id="power-meter">
+        <div id="power-bar"></div>
+        <span id="power-text">Power: 0%</span>
+      </div>
+
+      <p id="sponsor-text"> This ad skip is presented by Archer's Archery Arena for Tots and Toddlers</p> 
+      <div id="archery-game">
+        <div id="bow-area">
+          <img id="bow" src="images/bow.png" alt="Bow Image">
+          <img id="arrow" src="images/arrow.png" alt="Arrow Image">
+        </div>
+
+        <div id="target">
+          <img id="x-target" src="images/xTarget.png" alt="X Target Image">
+        </div>
+      </div>
+     </div>
   </div>
 
   <script type="text/javascript">
@@ -53,6 +189,14 @@
       }
 
       const skipButton = document.getElementById('skip');
+      const bow = document.getElementById('bow');
+      const arrow = document.getElementById('arrow');
+      const xTarget = document.getElementById('x-target');
+      const powerBar = document.getElementById('power-bar');
+      const powerText = document.getElementById('power-text');
+
+      // Temporary for testing: Show skip button immediately
+      skipButton.style.display = 'block';
 
       // Listen for messages from the game shell
       window.addEventListener('message', (event) => {
@@ -75,8 +219,103 @@
       // Your ad overlay code goes here, we've added a simple example below:
       skipButton.addEventListener('click', () => {
         skipButton.style.display = 'none';
-        adSuccess();
+        // Showing banner on click
+        document.getElementById('banner').style.display = 'flex';
       });
+
+      // archery mini game code 
+
+      //Variables for archery game 
+      let power = 0;
+      let isHolding = false;
+      let powerInterval;
+      let animationInterval;
+      const maxPower = 100;
+      let arrowPosition = 0; // starting position relative to the bow
+
+      // Function to build power while holding the bow
+      function startPowerBuild() {
+        if (isHolding) return;
+        isHolding = true;
+        power = 0;
+        powerBar.style.width = '0%';
+        powerText.textContent = 'Power: 0%';
+
+        powerInterval = setInterval(() => {
+          if (power < maxPower) {
+            power += 2; // increase power, adjust rate as needed
+            powerBar.style.width = `${power}%`;
+            powerText.textContent = `Power: ${power}%`;
+          }
+        }, 50);// adjust for faster/slower power build
+      }
+
+      // Function to stop building power and shoot
+      function stopPowerBuild() {
+        if (!isHolding) return;
+        clearInterval(powerInterval);
+        powerInterval = null;
+        isHolding = false;
+        shootArrow();
+      }
+
+      // Function to reset the arrow
+      function resetArrow() {
+        clearInterval(animationInterval);
+        animationInterval = null;
+        arrowPosition = 0;
+        arrow.style.left = '0px';
+        arrow.style.top = '0px';
+        arrow.style.display = 'none'; // Hide after reset
+        powerBar.style.width = '0%';
+        powerText.textContent = 'Power: 0%';
+      }
+
+      // Function to shoot the arrow with arc
+      function shootArrow() {
+        arrow.style.display = 'block'; // Show arrow on release
+        clearInterval(animationInterval);
+        const gameRect = document.getElementById('archery-game').getBoundingClientRect();
+        const targetRect = document.getElementById('target').getBoundingClientRect();
+        const targetCenterX = targetRect.left + targetRect.width / 2 - gameRect.left;
+
+        let vx = (power / maxPower) * 10; // Horizontal velocity based on power
+        let vy = -(power / maxPower) * 8; // Initial upward velocity (negative for up)
+        const gravity = 0.5; // Downward acceleration
+
+        animationInterval = setInterval(() => {
+          arrowPosition += vx;
+          vy += gravity; // Apply gravity
+          arrow.style.left = `${arrowPosition}px`;
+          arrow.style.top = `${-vy}px`; // Move up/down
+
+          // Check if arrow hits target area
+          if (arrowPosition >= targetCenterX - 5 && vy >= 0) { // vy >= 0 means falling
+            const xRect = xTarget.getBoundingClientRect();
+            const arrowRect = arrow.getBoundingClientRect();
+            const distance = Math.hypot(
+              (arrowRect.left + arrowRect.width / 2) - (xRect.left + xRect.width / 2),
+              (arrowRect.top + arrowRect.height / 2) - (xRect.top + xRect.height / 2)
+            );
+
+            if (distance < 10) { // 10px threshold for hitting the X button
+              adSuccess();
+            }
+            resetArrow();
+          }
+
+          // Stop animation if arrow goes off screen
+          if (arrowPosition > gameRect.width || vy > 100) { // Arbitrary limit for fall
+            resetArrow();
+          }
+        }, 16);
+      }
+
+      // Event listeners for bow
+      bow.addEventListener('mousedown', startPowerBuild);
+      document.addEventListener('mouseup', stopPowerBuild);
+
+      // Removed: Direct click on X no longer skips the ad
 
     })(window, document);
   </script>
